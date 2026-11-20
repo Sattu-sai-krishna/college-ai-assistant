@@ -1,0 +1,148 @@
+\documentclass[letterpaper,10pt]{article}
+
+\usepackage{latexsym}
+\usepackage[empty]{fullpage}
+\usepackage{titlesec}
+\usepackage{marvosym}
+\usepackage[usenames,dvipsnames]{color}
+\usepackage{verbatim}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+\usepackage[english]{babel}
+\usepackage{tabularx}
+
+\pagestyle{fancy}
+\fancyhf{} % clear all header and footer fields
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% Adjust margins
+\addtolength{\oddsidemargin}{-0.5in}
+\addtolength{\evensidemargin}{-0.5in}
+\addtolength{\textwidth}{1in}
+\addtolength{\topmargin}{-.5in}
+\addtolength{\textheight}{1.0in}
+
+\urlstyle{same}
+
+\raggedbottom
+\raggedright
+\setlength{\tabcolsep}{0in}
+
+% Sections formatting
+\titleformat{\section}{
+  \vspace{-4pt}\scshape\raggedright\large
+}{}{0em}{}[\color{black}\titlerule \vspace{-5pt}]
+
+% Custom commands
+\newcommand{\resumeItem}[1]{
+  \item\small{
+    {#1 \vspace{-2pt}}
+  }
+}
+
+\newcommand{\resumeSubheading}[4]{
+  \vspace{-2pt}\item
+    \begin{tabular*}{0.97\textwidth}[t]{l@{\extracolsep{\fill}}r}
+      \textbf{#1} & #2 \\
+      \textit{\small#3} & \textit{\small #4} \\
+    \end{tabular*}\vspace{-7pt}
+}
+
+\newcommand{\resumeProjectHeading}[2]{
+    \item
+    \begin{tabular*}{0.97\textwidth}{l@{\extracolsep{\fill}}r}
+      \small#1 & #2 \\
+    \end{tabular*}\vspace{-7pt}
+}
+
+\renewcommand\labelitemii{$\vcenter{\hbox{\tiny$\bullet$}}$}
+
+\newcommand{\resumeSubHeadingListStart}{\begin{itemize}[leftmargin=0.15in, label={}]}
+\newcommand{\resumeSubHeadingListEnd}{\end{itemize}}
+\newcommand{\resumeItemListStart}{\begin{itemize}}
+\newcommand{\resumeItemListEnd}{\end{itemize}\vspace{-5pt}}
+
+%-------------------------------------------
+%%%%%%  RESUME STARTS HERE  %%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{document}
+
+%----------HEADING----------
+\begin{center}
+    \textbf{\Huge \scshape Sattu Sai Krishna} \\ \vspace{2pt}
+    \small Chennai, Tamil Nadu, India $|$ +91 7338967742 $|$ \href{mailto:sattu8004@gmail.com}{\underline{sattu8004@gmail.com}} \\ \vspace{2pt}
+    \href{https://linkedin.com/in/sattu-sai-krishna-16b7b12bb}{\underline{linkedin.com/in/sattu-sai-krishna-16b7b12bb}} $|$
+    \href{https://github.com/Sattu-sai-krishna}{\underline{github.com/Sattu-sai-krishna}}
+\end{center}
+
+%-----------SUMMARY-----------
+\section{Professional Summary}
+\small{
+AI \& Data Science engineering graduate (2026) specializing in Generative AI, Multimodal Systems, and Agentic RAG architectures. Experienced in building stateful decision workflows with LangGraph, continuous-learning FAISS vector search, and high-performance FastAPI backends with multi-LLM failover (Groq + Gemini). Skilled in Docker containerization and scientific benchmark evaluation (Ragas). Seeking an entry-level AI Engineer / GenAI Developer role.
+}
+
+%-----------TECHNICAL SKILLS-----------
+\section{Technical Skills}
+ \begin{itemize}[leftmargin=0.15in, label={}]
+    \small{\item{
+     \textbf{Languages}{: Python, SQL, JavaScript (ES6+)} \\
+     \textbf{Generative AI \& LLMs}{: Agentic RAG, LangGraph, LangChain, FAISS, ChromaDB, Prompt Engineering, Ragas Evaluation, Groq API, Gemini API} \\
+     \textbf{ML \& Deep Learning}{: PyTorch, Scikit-learn, NLP, Faster-Whisper, OpenCV, Pandas, NumPy} \\
+     \textbf{Backend \& APIs}{: FastAPI, Django, RESTful APIs, WebSockets, Pydantic, SQLite, Uvicorn} \\
+     \textbf{DevOps \& Tools}{: Docker, Git, GitHub, Linux, Postman}
+    }}
+ \end{itemize}
+
+%-----------PROJECTS-----------
+\section{Technical Projects}
+    \resumeSubHeadingListStart
+
+      \resumeProjectHeading
+          {\textbf{Enterprise Multimodal Agentic Copilot \& Knowledge System} $|$ \emph{FastAPI, LangGraph, FAISS, Groq, Docker}}{2026}
+          \resumeItemListStart
+            \resumeItem{Architected an end-to-end multimodal Agentic RAG system in FastAPI supporting text, voice transcription via Faster-Whisper, and visual input processing with OpenCV.}
+            \resumeItem{Engineered a stateful LangGraph decision workflow with dynamic confidence scoring, enabling autonomous Corrective RAG (CRAG) web search fallback when confidence dropped below 0.25.}
+            \resumeItem{Built a dual-LLM failover engine utilizing Groq (LLaMA-3) for sub-second inference ($<$1.2s) with automatic failover to Google Gemini API for high availability.}
+            \resumeItem{Designed a thread-safe continuous learning pipeline that dynamically updates the FAISS vector index with cosine duplicate suppression ($>$0.95) from verified feedback.}
+            \resumeItem{Benchmarked pipeline using Ragas framework, achieving \textbf{94.2\% Faithfulness} and \textbf{91.8\% Relevance}; containerized with Docker for cloud deployment.}
+          \resumeItemListEnd
+
+      \resumeProjectHeading
+          {\textbf{Autonomous Voice \& Workflow Automation Agent} $|$ \emph{Python, NLP, Speech Recognition, WebSockets}}{2026}
+          \resumeItemListStart
+            \resumeItem{Developed an asynchronous modular AI assistant executing multi-step tasks (calendar scheduling, information retrieval, reminders) via plug-and-play capability modules.}
+            \resumeItem{Engineered an event-driven command pipeline using WebSockets and low-latency streaming LLM responses, maintaining end-to-end latency under 1.8 seconds.}
+            \resumeItem{Implemented NLP preprocessing and entity extraction pipelines, achieving 91\% intent recognition accuracy across custom conversational benchmarks.}
+          \resumeItemListEnd
+
+      \resumeProjectHeading
+          {\textbf{Machine Learning Predictive Analytics Engine} $|$ \emph{Python, Scikit-learn, Pandas, FastAPI}}{2026}
+          \resumeItemListStart
+            \resumeItem{Built an end-to-end machine learning predictive classification model achieving \textbf{92\% prediction accuracy} on multi-feature validation data.}
+            \resumeItem{Designed data preprocessing pipelines handling missing values, feature scaling, categorical encoding, and outlier detection with Scikit-learn.}
+            \resumeItem{Exposed model inference via high-throughput FastAPI REST endpoints with automated input schema validation using Pydantic.}
+          \resumeItemListEnd
+
+    \resumeSubHeadingListEnd
+
+%-----------EDUCATION-----------
+\section{Education}
+  \resumeSubHeadingListStart
+    \resumeSubheading
+      {Thangavelu Engineering College}{Chennai, Tamil Nadu}
+      {B.Tech in Artificial Intelligence \& Data Science $|$ \textbf{CGPA: 8.0 / 10.0}}{2022 -- 2026}
+  \resumeSubHeadingListEnd
+
+%-----------CERTIFICATIONS-----------
+\section{Certifications}
+ \begin{itemize}[leftmargin=0.15in, label={}]
+    \small{\item{
+     \textbf{Full Stack Development} -- QSpider Institute (HTML5, CSS3, JavaScript, Django, SQL) \hfill 2026 \\
+     \textbf{AI \& Deep Learning Foundations} -- Infosys Springboard (Deep Learning, NLP, Prompt Engineering) \hfill 2026
+    }}
+ \end{itemize}
+
+%-------------------------------------------
+\end{document}

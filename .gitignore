@@ -1,0 +1,45 @@
+# Virtual Environments
+venv/
+.venv/
+env/
+ENV/
+
+# Python bytecode & cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.pytest_cache/
+
+# Environment Variables & Secrets
+.env
+.env.local
+*.key
+
+# Temp files, images, logs
+temp/*
+!temp/.gitkeep
+*.log
+uvicorn.*.log
+
+# IDE & Editor artifacts
+.vscode/
+.idea/
+.agents/
+
+# OS artifacts
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+
+# Large model weights / indexes if regenerated
+*.faiss.tmp
+
+# OneDrive-synced raw data files (binary/symlink — cannot be git-indexed)
+# The FAISS embeddings/ directory already encodes all this data as vectors
+data/
+
+# Heavy local-only model cache
+*.bin
+*.safetensors

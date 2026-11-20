@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Assistant — Access Portal</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Exo+2:wght@200;300;400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --c1:#00ffe7;--c2:#00a8ff;--c3:#7b2fff;--c4:#ff2d6b;
+  --bg:#020812;--border:rgba(0,255,231,0.15);
+  --text:#d0f0ff;--muted:rgba(0,255,231,0.4);
+  --card:rgba(0,15,35,0.85);
+}
+html,body{height:100%;overflow:hidden;}
+body{background:var(--bg);color:var(--text);font-family:'Exo 2',sans-serif;cursor:none;}
+
+/* CURSOR */
+#cur{position:fixed;width:20px;height:20px;border:1.5px solid var(--c1);border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);transition:width .15s,height .15s;mix-blend-mode:screen;}
+#cur2{position:fixed;width:4px;height:4px;background:var(--c1);border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);box-shadow:0 0 8px var(--c1);}
+
+/* BG */
+canvas{position:fixed;inset:0;z-index:0;}
+
+/* SCAN */
+.scan{position:fixed;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--c1),var(--c2),transparent);opacity:.3;z-index:2;animation:sc 6s linear infinite;}
+@keyframes sc{0%{top:-1px;opacity:0;}5%{opacity:.3;}95%{opacity:.3;}100%{top:100vh;opacity:0;}}
+
+/* CORNERS */
+.co{position:fixed;width:40px;height:40px;z-index:3;pointer-events:none;}
+.co.tl{top:0;left:0;border-top:1px solid rgba(0,255,231,0.4);border-left:1px solid rgba(0,255,231,0.4);}
+.co.tr{top:0;right:0;border-top:1px solid rgba(0,255,231,0.4);border-right:1px solid rgba(0,255,231,0.4);}
+.co.bl{bottom:0;left:0;border-bottom:1px solid rgba(0,255,231,0.4);border-left:1px solid rgba(0,255,231,0.4);}
+.co.br{bottom:0;right:0;border-bottom:1px solid rgba(0,255,231,0.4);border-right:1px solid rgba(0,255,231,0.4);}
+
+/* LAYOUT */
+.page{position:relative;z-index:4;width:100vw;height:100vh;display:flex;align-items:center;justify-content:center;}
+
+/* CARD */
+.card{
+  width:420px;
+  background:var(--card);
+  border:1px solid var(--border);
+  backdrop-filter:blur(30px);
+  position:relative;
+  overflow:hidden;
+  animation:cardIn .8s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes cardIn{from{opacity:0;transform:translateY(30px) scale(.95);}to{opacity:1;transform:translateY(0) scale(1);}}
+
+/* Card glow corners */
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--c1),var(--c2),transparent);}
+.card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--c3),var(--c4),transparent);}
+
+/* HEADER */
+.card-head{padding:28px 32px 20px;text-align:center;border-bottom:1px solid rgba(0,255,231,0.08);}
+.head-orb{width:60px;height:60px;border-radius:50%;background:radial-gradient(circle at 35% 35%,var(--c1),var(--c2),var(--c3));box-shadow:0 0 30px var(--c1),0 0 60px rgba(0,255,231,0.2);margin:0 auto 14px;animation:orbP 3s ease-in-out infinite;position:relative;}
+.head-orb::after{content:'';position:absolute;inset:-6px;border-radius:50%;border:1px solid rgba(0,255,231,0.3);animation:spin 4s linear infinite;}
+@keyframes orbP{0%,100%{box-shadow:0 0 30px var(--c1);}50%{box-shadow:0 0 50px var(--c1),0 0 80px rgba(0,255,231,0.3);}}
+@keyframes spin{to{transform:rotate(360deg);}}
+.head-title{font-family:'Orbitron',monospace;font-size:18px;font-weight:900;letter-spacing:5px;background:linear-gradient(90deg,var(--c1),var(--c2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:4px;}
+.head-sub{font-size:10px;color:var(--muted);letter-spacing:3px;}
+
+/* TABS */
+.tabs{display:flex;border-bottom:1px solid rgba(0,255,231,0.08);}
+.tab{flex:1;padding:12px;background:none;border:none;color:var(--muted);font-family:'Orbitron',monospace;font-size:8px;letter-spacing:3px;cursor:none;transition:all .25s;border-bottom:2px solid transparent;}
+.tab.on{color:var(--c1);border-bottom-color:var(--c1);text-shadow:0 0 10px var(--c1);}
+
+/* PANELS */
+.panel{display:none;padding:24px 32px 28px;animation:pIn .3s ease;}
+.panel.on{display:block;}
+@keyframes pIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+
+/* FORM FIELD */
+.field{margin-bottom:16px;}
+.field-lbl{font-family:'Orbitron',monospace;font-size:7px;letter-spacing:3px;color:var(--muted);margin-bottom:6px;display:flex;align-items:center;gap:6px;}
+.field-lbl::before{content:'◈';color:var(--c1);}
+.field-wrap{position:relative;}
+.field-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:14px;color:var(--muted);pointer-events:none;}
+input{
+  width:100%;padding:11px 12px 11px 38px;
+  background:rgba(0,255,231,0.03);
+  border:1px solid rgba(0,255,231,0.12);
+  color:var(--text);
+  font-family:'Exo 2',sans-serif;
+  font-size:13px;
+  font-weight:300;
+  letter-spacing:.5px;
+  outline:none;
+  transition:all .2s;
+}
+input:focus{border-color:rgba(0,255,231,0.4);background:rgba(0,255,231,0.05);box-shadow:0 0 15px rgba(0,255,231,0.05);}
+input::placeholder{color:rgba(0,255,231,0.2);}
+.eye-btn{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--muted);cursor:none;font-size:14px;transition:color .2s;}
+.eye-btn:hover{color:var(--c1);}
+
+/* ERROR MSG */
+.err-msg{font-size:10px;color:var(--c4);margin-top:4px;display:none;letter-spacing:.5px;}
+.err-msg.show{display:block;}
+
+/* STRENGTH BAR */
+.strength{margin-top:6px;display:none;}
+.strength.show{display:block;}
+.strength-bar{height:2px;background:rgba(0,255,231,0.08);overflow:hidden;margin-bottom:4px;}
+.strength-fill{height:100%;transition:width .3s,background .3s;}
+.strength-txt{font-size:9px;letter-spacing:1px;}
+
+/* REMEMBER */
+.row{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.check-wrap{display:flex;align-items:center;gap:8px;cursor:none;}
+.check-box{width:14px;height:14px;border:1px solid rgba(0,255,231,0.3);background:transparent;display:flex;align-items:center;justify-content:center;transition:all .2s;flex-shrink:0;}
+.check-box.checked{background:var(--c1);border-color:var(--c1);}
+.check-box.checked::after{content:'✓';font-size:9px;color:var(--bg);font-weight:900;}
+.check-lbl{font-size:11px;color:var(--muted);letter-spacing:.5px;}
+.forgot-link{font-size:10px;color:var(--c2);cursor:none;letter-spacing:.5px;transition:color .2s;}
+.forgot-link:hover{color:var(--c1);}
+
+/* SUBMIT BUTTON */
+.submit-btn{
+  width:100%;padding:13px;
+  background:transparent;
+  border:1px solid var(--c1);
+  color:var(--c1);
+  font-family:'Orbitron',monospace;
+  font-size:10px;letter-spacing:4px;
+  cursor:none;
+  transition:all .25s;
+  position:relative;overflow:hidden;
+  margin-bottom:16px;
+}
+.submit-btn::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,var(--c1),var(--c2));transform:translateX(-100%);transition:transform .3s;z-index:0;}
+.submit-btn:hover::before{transform:translateX(0);}
+.submit-btn:hover{color:var(--bg);box-shadow:0 0 25px rgba(0,255,231,0.3);}
+.submit-btn span{position:relative;z-index:1;}
+.submit-btn.loading span::after{content:' ◈◈◈';animation:ldg .8s infinite;}
+@keyframes ldg{0%{content:' ◈○○';}33%{content:' ◈◈○';}66%{content:' ◈◈◈';}}
+
+/* DIVIDER */
+.divider{display:flex;align-items:center;gap:10px;margin-bottom:16px;}
+.divider-line{flex:1;height:1px;background:rgba(0,255,231,0.08);}
+.divider-txt{font-family:'Orbitron',monospace;font-size:7px;color:var(--muted);letter-spacing:2px;}
+
+/* SOCIAL BUTTONS */
+.socials{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;}
+.soc-btn{
+  padding:10px;background:rgba(0,255,231,0.02);
+  border:1px solid rgba(0,255,231,0.1);
+  color:var(--muted);font-family:'Exo 2',sans-serif;
+  font-size:11px;cursor:none;transition:all .2s;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+}
+.soc-btn:hover{border-color:var(--c1);color:var(--c1);background:rgba(0,255,231,0.05);}
+
+/* SWITCH LINK */
+.switch-txt{text-align:center;font-size:11px;color:var(--muted);}
+.switch-lnk{color:var(--c1);cursor:none;transition:all .2s;}
+.switch-lnk:hover{text-decoration:underline;}
+
+/* SUCCESS SCREEN */
+.success-screen{display:none;padding:40px 32px;text-align:center;animation:pIn .4s ease;}
+.success-screen.on{display:block;}
+.success-orb{width:70px;height:70px;border-radius:50%;background:radial-gradient(circle at 40% 40%,#00ff88,var(--c1));margin:0 auto 16px;box-shadow:0 0 40px #00ff88;animation:sucP 1s ease-in-out infinite;}
+@keyframes sucP{0%,100%{transform:scale(1);}50%{transform:scale(1.05);}}
+.success-title{font-family:'Orbitron',monospace;font-size:14px;letter-spacing:4px;color:#00ff88;text-shadow:0 0 15px #00ff88;margin-bottom:6px;}
+.success-sub{font-size:12px;color:var(--muted);letter-spacing:1px;margin-bottom:20px;}
+.progress-bar{height:2px;background:rgba(0,255,231,0.1);overflow:hidden;margin:0 0 6px;}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--c1),#00ff88);width:0%;transition:width .05s linear;}
+.progress-txt{font-family:'Orbitron',monospace;font-size:8px;color:var(--muted);letter-spacing:2px;}
+
+/* FORGOT SCREEN */
+.forgot-screen{display:none;padding:24px 32px 28px;animation:pIn .3s ease;}
+.forgot-screen.on{display:block;}
+.back-btn{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:11px;cursor:none;margin-bottom:18px;transition:color .2s;}
+.back-btn:hover{color:var(--c1);}
+
+/* STATUS bar */
+.status-bar{display:flex;align-items:center;justify-content:center;gap:12px;padding:10px;border-top:1px solid rgba(0,255,231,0.06);background:rgba(0,255,231,0.01);}
+.sb-item{display:flex;align-items:center;gap:5px;font-family:'Orbitron',monospace;font-size:7px;color:var(--muted);letter-spacing:1px;}
+.sb-dot{width:5px;height:5px;border-radius:50%;background:#00ff88;box-shadow:0 0 6px #00ff88;animation:blink 2s infinite;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:.2;}}
+
+/* TOAST */
+.toast{position:fixed;bottom:20px;right:20px;padding:10px 18px;background:rgba(0,15,35,0.95);border:1px solid var(--border);border-left:2px solid var(--c1);font-family:'Orbitron',monospace;font-size:8px;letter-spacing:2px;color:var(--c1);z-index:1000;transform:translateX(200%);transition:transform .4s cubic-bezier(.34,1.56,.64,1);}
+.toast.show{transform:translateX(0);}
+.toast.err{border-left-color:var(--c4);color:var(--c4);}
+
+/* Keep the app usable even if the decorative cursor script is interrupted. */
+body{cursor:auto;}
+button,.tab,.eye-btn,.check-wrap,.forgot-link,.submit-btn,.soc-btn,.switch-lnk,.back-btn{cursor:pointer;}
+input{cursor:text;}
+</style>
+</head>
+<body>
+
+<div id="cur"></div><div id="cur2"></div>
+<div class="scan"></div>
+<div class="co tl"></div><div class="co tr"></div>
+<div class="co bl"></div><div class="co br"></div>
+<canvas id="bgc"></canvas>
+
+<div class="page">
+  <div class="card">
+
+    <!-- HEADER -->
+    <div class="card-head">
+      <div class="head-orb"></div>
+      <div class="head-title">AI ASSISTANT</div>
+      <div class="head-sub">COLLEGE INTELLIGENCE SYSTEM</div>
+    </div>
+
+    <!-- TABS -->
+    <div class="tabs" id="mainTabs">
+      <button class="tab on" id="loginTab" onclick="showPanel('login')">◈ LOGIN</button>
+      <button class="tab" id="signupTab" onclick="showPanel('signup')">◈ SIGN UP</button>
+    </div>
+
+    <!-- LOGIN PANEL -->
+    <div class="panel on" id="loginPanel">
+      <div class="field">
+        <div class="field-lbl">STUDENT EMAIL</div>
+        <div class="field-wrap">
+          <span class="field-icon">📧</span>
+          <input type="email" id="loginEmail" placeholder="your@college.edu" autocomplete="email">
+        </div>
+        <div class="err-msg" id="loginEmailErr">Enter a valid email address</div>
+      </div>
+
+      <div class="field">
+        <div class="field-lbl">PASSWORD</div>
+        <div class="field-wrap">
+          <span class="field-icon">🔒</span>
+          <input type="password" id="loginPass" placeholder="Enter your password" autocomplete="current-password">
+          <button class="eye-btn" onclick="togglePwd('loginPass',this)">👁</button>
+        </div>
+        <div class="err-msg" id="loginPassErr">Password is required</div>
+      </div>
+
+      <div class="row">
+        <div class="check-wrap" onclick="toggleCheck(this)">
+          <div class="check-box" id="rememberBox"></div>
+          <span class="check-lbl">Remember me</span>
+        </div>
+        <span class="forgot-link" onclick="showForgot()">Forgot password?</span>
+      </div>
+
+      <button class="submit-btn" id="loginBtn" onclick="doLogin()"><span>ACCESS SYSTEM</span></button>
+
+      <div class="divider">
+        <div class="divider-line"></div>
+        <div class="divider-txt">OR CONTINUE WITH</div>
+        <div class="divider-line"></div>
+      </div>
+
+      <div class="socials">
+        <button class="soc-btn" onclick="socialLogin('Google')">🔵 Google</button>
+        <button class="soc-btn" onclick="socialLogin('Microsoft')">🟦 Microsoft</button>
+      </div>
+
+      <div class="switch-txt">
+        Don't have an account?
+        <span class="switch-lnk" onclick="showPanel('signup')">Create one</span>
+      </div>
+    </div>
+
+    <!-- SIGNUP PANEL -->
+    <div class="panel" id="signupPanel">
+      <div class="field">
+        <div class="field-lbl">FULL NAME</div>
+        <div class="field-wrap">
+          <span class="field-icon">👤</span>
+          <input type="text" id="signupName" placeholder="Your full name" autocomplete="name">
+        </div>
+        <div class="err-msg" id="signupNameErr">Name must be at least 3 characters</div>
+      </div>
+
+      <div class="field">
+        <div class="field-lbl">STUDENT EMAIL</div>
+        <div class="field-wrap">
+          <span class="field-icon">📧</span>
+          <input type="email" id="signupEmail" placeholder="your@college.edu" autocomplete="email">
+        </div>
+        <div class="err-msg" id="signupEmailErr">Enter a valid email address</div>
+      </div>
+
+      <div class="field">
+        <div class="field-lbl">ROLL NUMBER</div>
+        <div class="field-wrap">
+          <span class="field-icon">🎓</span>
+          <input type="text" id="signupRoll" placeholder="e.g. 21CS001" autocomplete="off">
+        </div>
+        <div class="err-msg" id="signupRollErr">Enter your roll number</div>
+      </div>
+
+      <div class="field">
+        <div class="field-lbl">PASSWORD</div>
+        <div class="field-wrap">
+          <span class="field-icon">🔒</span>
+          <input type="password" id="signupPass" placeholder="Create strong password" oninput="checkStrength(this.value)" autocomplete="new-password">
+          <button class="eye-btn" onclick="togglePwd('signupPass',this)">👁</button>
+        </div>
+        <div class="strength" id="strengthMeter">
+          <div class="strength-bar"><div class="strength-fill" id="strengthFill"></div></div>
+          <div class="strength-txt" id="strengthTxt"></div>
+        </div>
+        <div class="err-msg" id="signupPassErr">Password must be at least 8 characters</div>
+      </div>
+
+      <div class="field">
+        <div class="field-lbl">CONFIRM PASSWORD</div>
+        <div class="field-wrap">
+          <span class="field-icon">🔐</span>
+          <input type="password" id="signupConfirm" placeholder="Repeat your password" autocomplete="new-password">
+          <button class="eye-btn" onclick="togglePwd('signupConfirm',this)">👁</button>
+        </div>
+        <div class="err-msg" id="signupConfirmErr">Passwords do not match</div>
+      </div>
+
+      <button class="submit-btn" id="signupBtn" onclick="doSignup()"><span>CREATE ACCOUNT</span></button>
+
+      <div class="switch-txt">
+        Already have an account?
+        <span class="switch-lnk" onclick="showPanel('login')">Sign in</span>
+      </div>
+    </div>
+
+    <!-- FORGOT PASSWORD SCREEN -->
+    <div class="forgot-screen" id="forgotScreen">
+      <div class="back-btn" onclick="hideForgot()">← BACK TO LOGIN</div>
+      <div class="field">
+        <div class="field-lbl">REGISTERED EMAIL</div>
+        <div class="field-wrap">
+          <span class="field-icon">📧</span>
+          <input type="email" id="forgotEmail" placeholder="your@college.edu">
+        </div>
+        <div class="err-msg" id="forgotErr">Enter a valid email address</div>
+      </div>
+      <button class="submit-btn" onclick="doForgot()"><span>SEND RESET LINK</span></button>
+    </div>
+
+    <!-- SUCCESS SCREEN -->
+    <div class="success-screen" id="successScreen">
+      <div class="success-orb"></div>
+      <div class="success-title">ACCESS GRANTED</div>
+      <div class="success-sub" id="successMsg">Identity verified. Loading system...</div>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-txt">INITIALIZING AI ASSISTANT...</div>
+    </div>
+
+    <!-- STATUS BAR -->
+    <div class="status-bar">
+      <div class="sb-item"><div class="sb-dot"></div>SYSTEM ONLINE</div>
+      <div class="sb-item">◈ ENCRYPTED</div>
+      <div class="sb-item">◈ COLLEGE ONLY</div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ── CURSOR ── */
+const cur=document.getElementById('cur'),cur2=document.getElementById('cur2');
+let mx=0,my=0,cx=0,cy=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cur2.style.left=mx+'px';cur2.style.top=my+'px';});
+(function mc(){cx+=(mx-cx)*.15;cy+=(my-cy)*.15;cur.style.left=cx+'px';cur.style.top=cy+'px';requestAnimationFrame(mc);})();
+document.addEventListener('mousedown',()=>cur.classList.add('click'));
+document.addEventListener('mouseup',()=>cur.classList.remove('click'));
+
+/* ── BACKGROUND ── */
+const bgc=document.getElementById('bgc'),bx=bgc.getContext('2d');
+let bW,bH,pts=[];
+function initBG(){bW=bgc.width=innerWidth;bH=bgc.height=innerHeight;pts=[];for(let i=0;i<80;i++)pts.push({x:Math.random()*bW,y:Math.random()*bH,vx:(Math.random()-.5)*.2,vy:(Math.random()-.5)*.2,r:Math.random()*1+.2});}
+function drawBG(){bx.clearRect(0,0,bW,bH);for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){const d=Math.hypot(pts[i].x-pts[j].x,pts[i].y-pts[j].y);if(d<100){bx.beginPath();bx.moveTo(pts[i].x,pts[i].y);bx.lineTo(pts[j].x,pts[j].y);bx.strokeStyle=`rgba(0,255,231,${(1-d/100)*.06})`;bx.stroke();}}pts.forEach(p=>{bx.beginPath();bx.arc(p.x,p.y,p.r,0,Math.PI*2);bx.fillStyle='rgba(0,255,231,0.3)';bx.fill();p.x+=p.vx;p.y+=p.vy;if(p.x<0||p.x>bW)p.vx*=-1;if(p.y<0||p.y>bH)p.vy*=-1;});requestAnimationFrame(drawBG);}
+window.addEventListener('resize',initBG);initBG();drawBG();
+
+/* ── PANEL SWITCH ── */
+function showPanel(p){
+  ['login','signup'].forEach(id=>{
+    document.getElementById(id+'Panel').classList.toggle('on',id===p);
+    document.getElementById(id+'Tab').classList.toggle('on',id===p);
+  });
+  document.getElementById('forgotScreen').classList.remove('on');
+  document.getElementById('mainTabs').style.display='flex';
+  clearErrors();
+}
+
+/* ── FORGOT ── */
+function showForgot(){
+  document.getElementById('loginPanel').classList.remove('on');
+  document.getElementById('mainTabs').style.display='none';
+  document.getElementById('forgotScreen').classList.add('on');
+}
+function hideForgot(){
+  document.getElementById('forgotScreen').classList.remove('on');
+  document.getElementById('mainTabs').style.display='flex';
+  document.getElementById('loginPanel').classList.add('on');
+  document.getElementById('loginTab').classList.add('on');
+}
+
+/* ── TOGGLE PASSWORD ── */
+function togglePwd(id,btn){
+  const inp=document.getElementById(id);
+  if(inp.type==='password'){inp.type='text';btn.textContent='🙈';}
+  else{inp.type='password';btn.textContent='👁';}
+}
+
+/* ── CHECKBOX ── */
+function toggleCheck(wrap){wrap.querySelector('.check-box').classList.toggle('checked');}
+
+/* ── PASSWORD STRENGTH ── */
+function checkStrength(val){
+  const meter=document.getElementById('strengthMeter');
+  const fill=document.getElementById('strengthFill');
+  const txt=document.getElementById('strengthTxt');
+  if(!val){meter.classList.remove('show');return;}
+  meter.classList.add('show');
+  let score=0;
+  if(val.length>=8)score++;
+  if(val.length>=12)score++;
+  if(/[A-Z]/.test(val))score++;
+  if(/[0-9]/.test(val))score++;
+  if(/[^A-Za-z0-9]/.test(val))score++;
+  const levels=[
+    {w:'20%',bg:'var(--c4)',t:'WEAK'},
+    {w:'40%',bg:'#ff8c00',t:'FAIR'},
+    {w:'60%',bg:'#ffcc00',t:'GOOD'},
+    {w:'80%',bg:'var(--c2)',t:'STRONG'},
+    {w:'100%',bg:'#00ff88',t:'EXCELLENT'},
+  ];
+  const l=levels[Math.min(score,4)];
+  fill.style.width=l.w;fill.style.background=l.bg;
+  txt.textContent='STRENGTH: '+l.t;txt.style.color=l.bg;
+}
+
+/* ── VALIDATION ── */
+function showErr(id,msg){const el=document.getElementById(id);el.textContent=msg;el.classList.add('show');}
+function hideErr(id){document.getElementById(id).classList.remove('show');}
+function clearErrors(){document.querySelectorAll('.err-msg').forEach(e=>e.classList.remove('show'));}
+
+function validateEmail(email){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);}
+
+/* ── LOGIN ── */
+function doLogin(){
+  let valid=true;
+  const email=document.getElementById('loginEmail').value.trim();
+  const pass=document.getElementById('loginPass').value;
+
+  if(!validateEmail(email)){showErr('loginEmailErr','Enter a valid email address');valid=false;}
+  else hideErr('loginEmailErr');
+
+  if(pass.length<6){showErr('loginPassErr','Password must be at least 6 characters');valid=false;}
+  else hideErr('loginPassErr');
+
+  if(!valid)return;
+
+  const btn=document.getElementById('loginBtn');
+  btn.classList.add('loading');
+
+  // Check stored users
+  setTimeout(()=>{
+    btn.classList.remove('loading');
+    const users=JSON.parse(localStorage.getItem('ai_users')||'[]');
+    const remember=document.getElementById('rememberBox').classList.contains('checked');
+    const user=users.find(u=>u.email===email&&u.pass===btoa(pass));
+
+    if(user){
+      // Save session
+      sessionStorage.setItem('ai_user',JSON.stringify({name:user.name,email:user.email,roll:user.roll}));
+      if(remember) localStorage.setItem('ai_session',JSON.stringify({name:user.name,email:user.email}));
+      showSuccess(user.name);
+    } else {
+      toast('Invalid email or password','err');
+      showErr('loginPassErr','Incorrect email or password');
+    }
+  },1500);
+}
+
+/* ── SIGNUP ── */
+function doSignup(){
+  let valid=true;
+  const name=document.getElementById('signupName').value.trim();
+  const email=document.getElementById('signupEmail').value.trim();
+  const roll=document.getElementById('signupRoll').value.trim();
+  const pass=document.getElementById('signupPass').value;
+  const confirm=document.getElementById('signupConfirm').value;
+
+  if(name.length<3){showErr('signupNameErr','Name must be at least 3 characters');valid=false;}
+  else hideErr('signupNameErr');
+
+  if(!validateEmail(email)){showErr('signupEmailErr','Enter a valid email address');valid=false;}
+  else hideErr('signupEmailErr');
+
+  if(roll.length<3){showErr('signupRollErr','Enter your roll number');valid=false;}
+  else hideErr('signupRollErr');
+
+  if(pass.length<8){showErr('signupPassErr','Password must be at least 8 characters');valid=false;}
+  else hideErr('signupPassErr');
+
+  if(pass!==confirm){showErr('signupConfirmErr','Passwords do not match');valid=false;}
+  else hideErr('signupConfirmErr');
+
+  if(!valid)return;
+
+  const btn=document.getElementById('signupBtn');
+  btn.classList.add('loading');
+
+  setTimeout(()=>{
+    btn.classList.remove('loading');
+    // Check duplicate
+    const users=JSON.parse(localStorage.getItem('ai_users')||'[]');
+    if(users.find(u=>u.email===email)){
+      toast('Email already registered','err');
+      showErr('signupEmailErr','This email is already registered');
+      return;
+    }
+    // Save user
+    users.push({name,email,roll,pass:btoa(pass),created:new Date().toISOString()});
+    localStorage.setItem('ai_users',JSON.stringify(users));
+    sessionStorage.setItem('ai_user',JSON.stringify({name,email,roll}));
+    showSuccess(name);
+    toast('Account created successfully!','ok');
+  },1500);
+}
+
+/* ── FORGOT PASSWORD ── */
+function doForgot(){
+  const email=document.getElementById('forgotEmail').value.trim();
+  if(!validateEmail(email)){showErr('forgotErr','Enter a valid email address');return;}
+  hideErr('forgotErr');
+  toast('Reset link sent to '+email,'ok');
+  setTimeout(hideForgot,2000);
+}
+
+/* ── SOCIAL LOGIN ── */
+function socialLogin(provider){
+  toast('Opening '+provider+' sign-in...','ok');
+  // In real app: implement OAuth here
+  setTimeout(()=>{
+    const fakeUser={name:'Student User',email:'student@college.edu',roll:'21CS001'};
+    sessionStorage.setItem('ai_user',JSON.stringify(fakeUser));
+    showSuccess(fakeUser.name);
+  },1500);
+}
+
+/* ── SUCCESS & REDIRECT ── */
+function showSuccess(name){
+  document.getElementById('mainTabs').style.display='none';
+  document.getElementById('loginPanel').classList.remove('on');
+  document.getElementById('signupPanel').classList.remove('on');
+  document.getElementById('forgotScreen').classList.remove('on');
+  document.getElementById('successScreen').classList.add('on');
+  document.getElementById('successMsg').textContent=`Welcome back, ${name}! Loading your dashboard...`;
+  
+  // Animate progress bar
+  let progress=0;
+  const fill=document.getElementById('progressFill');
+  const interval=setInterval(()=>{
+    progress+=2;
+    fill.style.width=progress+'%';
+    if(progress>=100){
+      clearInterval(interval);
+      setTimeout(()=>{
+        window.location.href='./index.html';
+      },400);
+    }
+  },40);
+}
+
+/* ── TOAST ── */
+function toast(msg,type){
+  const t=document.getElementById('toast');
+  t.textContent=(type==='err'?'⚠ ':'◈ ')+msg;
+  t.className='toast show'+(type==='err'?' err':'');
+  setTimeout(()=>t.classList.remove('show'),3500);
+}
+
+/* ── AUTO-LOGIN CHECK ── */
+window.addEventListener('load',()=>{
+  // Check if already logged in
+  const session=sessionStorage.getItem('ai_user');
+  const remember=localStorage.getItem('ai_session');
+  if(session||remember){
+    window.location.href = 'index.html';
+  }
+  // Pre-fill email if remembered
+  // const rem=localStorage.getItem('ai_session');
+  // if(rem){
+    // const u=JSON.parse(rem);
+    // document.getElementById('loginEmail').value=u.email||'';
+    // document.getElementById('rememberBox').classList.add('checked');
+  // }
+});
+
+/* ── ENTER KEY SUPPORT ── */
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'){
+    if(document.getElementById('loginPanel').classList.contains('on'))doLogin();
+    else if(document.getElementById('signupPanel').classList.contains('on'))doSignup();
+  }
+});
+</script>
+</body>
+</html>
