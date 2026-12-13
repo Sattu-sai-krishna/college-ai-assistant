@@ -33,8 +33,11 @@ not a production guarantee.
 FIFA Player Rating Predictor (fifa_static_model): 5000 synthetic records, 4000 train, 1000 test.
 Random forest test RMSE 2.584 points beat XGBoost 2.613 and linear regression 4.125.
 FastAPI service with Pydantic validation.
-JARVIS (jarvis): Python desktop voice and typed assistant, speech recognition, scikit-learn
-intent classification, routes to weather, Wikipedia and search, reads answers aloud.
+JARVIS Desktop Assistant (jarvis): Python Windows app with local Ollama Llama 3.2 3B
+streaming chat and three exchanges of context. Separate commands handle SQLite notes,
+tasks, reminders, focus timers, system status and confirmed app launches. Optional
+Google voice transcription requires consent and transcript review. Windows reads replies
+aloud on request. The original edition used scikit-learn intent classification.
 Public contact: sattu8004@gmail.com. Availability, salary and start date are unspecified."""
 
 
