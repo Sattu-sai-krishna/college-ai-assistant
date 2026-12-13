@@ -22,12 +22,34 @@ PULLING MODULES  FORM THE CREATED VARIABLE IN PROJECT
 """
 from rag_engine.pipeline import ask, clear_history, get_history_length
 from rag_engine.notes_generator import generate_notes
-from multimodal.router import process_input
+from tempfile import NamedTemporaryFile
+from starlette.concurrency import run_in_threadpool
+import psutil
+import logging
+from threading import BoundedSemaphore
+from fastapi.responses import JSONResponse
 from database.db import store_feedback, get_stats as get_db_stats
 from self_learning.learner import get_stats as get_kb_stats, learn_from_feedback, force_flush
 from utils.config import RATE_LIMIT_PER_MINUTE
 
 app = FastAPI(title="College AI Assistant", version="2.0.0")
+
+_slots = BoundedSemaphore(2)
+
+
+@app.middleware("http")
+async def resource_limits(request, call_next):
+    if request.method != "POST":
+        return await call_next(request)
+    if not _slots.acquire(blocking=False):
+        return JSONResponse({"detail": "Busy, retry shortly"}, status_code=503)
+    try:
+        return await call_next(request)
+    finally:
+        _slots.release()
+        logging.getLogger("uvicorn.error").info(
+            "POST completed rss_mib=%.1f", psutil.Process().memory_info().rss / 1048576)
+
 
 app.add_middleware(
     CORSMiddleware,
@@ -101,6 +123,7 @@ def health_check():
     """Health check endpoint for monitoring."""
     return {
         "status": "healthy",
+        "rss_mib": round(psutil.Process().memory_info().rss / 1048576, 1),
         "version": "2.0.0",
         "timestamp": time.time(),
     }
@@ -226,7 +249,7 @@ def clear():
 # File Upload Endpoint
 # ─────────────────────────────────────────────────────────────────
 @app.post("/upload")
-async def upload_file(file: UploadFile):
+async def upload_file(file: UploadFile, consent: bool = False):
     file_path = None
     try:
         if not file.filename:
@@ -237,28 +260,33 @@ async def upload_file(file: UploadFile):
         if not ext.endswith((".wav", ".mp3", ".m4a", ".jpg", ".jpeg", ".png", ".mp4")):
             raise HTTPException(status_code=400, detail="Unsupported file type")
 
-        file_path = TEMP_DIR / safe_name
-        with open(file_path, "wb") as f:
-            f.write(await file.read())
-
-        path_text = str(file_path)
-        if ext.endswith((".wav", ".mp3", ".m4a")):
-            text = process_input(path_text, "audio")
-        elif ext.endswith((".jpg", ".jpeg", ".png")):
-            text = process_input(path_text, "image")
-        elif ext.endswith(".mp4"):
-            text = process_input(path_text, "video")
+        if os.getenv("MINILM_DIR"):
+            if not consent:
+                raise HTTPException(400, "Consent required for external media processing")
+            from multimodal.remote import process_input
         else:
-            raise HTTPException(status_code=400, detail="Unsupported file type")
+            from multimodal.router import process_input
 
-        answer = ask(text)
+        suffix = Path(ext).suffix
+        with NamedTemporaryFile(dir=TEMP_DIR, suffix=suffix, delete=False) as output:
+            file_path = output.name
+            while chunk := await file.read(65536):
+                if output.tell() + len(chunk) > 8 * 1024 * 1024:
+                    raise HTTPException(413, "Maximum upload size is 8 MiB")
+                output.write(chunk)
+        kind = "video" if suffix == ".mp4" else (
+            "audio" if suffix in (".wav", ".mp3", ".m4a") else "image")
+        text = await run_in_threadpool(process_input, file_path, kind)
+        if not text.strip():
+            raise HTTPException(422, "No text detected")
+        answer = await run_in_threadpool(ask, text[:1000])
 
         return {"interpreted_text": text, "answer": answer}
 
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=502, detail="Media processing failed") from e
     finally:
         if file_path:
             try:

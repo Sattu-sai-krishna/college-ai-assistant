@@ -909,11 +909,13 @@ function setFil(f){
 }
 async function doUp(){
   if(!sfil)return;
+  if(sfil.size>8*1024*1024)return toast('MAXIMUM FILE SIZE 8 MiB','err');
+  if(!confirm('Audio may be sent to Groq and images or videos to Gemini. Extracted text may be processed by both providers. Continue?'))return;
   const bt=document.getElementById('upbt');bt.textContent='ANALYZING...';
   const fd=new FormData();fd.append('file',sfil);
   addAct('Uploading: '+sfil.name.slice(0,16));
   try{
-    const r=await fetch(`${API}/upload`,{method:'POST',body:fd});
+    const r=await fetch(`${API}/upload?consent=true`,{method:'POST',body:fd});
     if(!r.ok)throw new Error();
     const d=await r.json();
     document.getElementById('rt').textContent=d.text||d.answer||d.interpreted_text||JSON.stringify(d);

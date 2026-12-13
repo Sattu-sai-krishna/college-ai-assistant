@@ -18,3 +18,7 @@ temp/*.mp3
 temp/*.pdf
 temp/*.log
 College_AI_Assistant_Project_Report.docx
+
+.env*
+*.log
+temp/

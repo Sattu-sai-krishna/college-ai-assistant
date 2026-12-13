@@ -7,14 +7,24 @@ from functools import lru_cache
 import logging
 logging.getLogger("transformers").setLevel(logging.ERROR)
 
-# Load once at startup
+from threading import Lock
+_load_lock = Lock()
 _model = None
 
 def _get_model():
+    with _load_lock:
+        return _load_model()
+
+
+def _load_model():
     """Lazy-load the model to handle import errors gracefully."""
     global _model
     if _model is None:
         try:
+            if os.getenv("MINILM_DIR"):
+                from rag_engine.compact import MiniLM
+                _model = MiniLM(os.environ["MINILM_DIR"])
+                return _model
             from sentence_transformers import SentenceTransformer
 
             _model = SentenceTransformer("all-MiniLM-L6-v2")
