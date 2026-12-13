@@ -12,7 +12,8 @@ sys.path.insert(0, str(PROJECT_ROOT))
 os.chdir(PROJECT_ROOT)
 
 from fastapi import FastAPI, UploadFile, Request, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
+from backend.profile_chat import profile_stream
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -86,6 +87,21 @@ def _check_rate_limit(client_ip: str) -> bool:
 # Request Models (with validation)
 class AskRequest(BaseModel):
     question: str = Field(..., min_length=2, max_length=1000)
+
+
+class ProfileRequest(AskRequest):
+    previous_question: str = Field(default="", max_length=1000)
+
+
+@app.post("/portfolio/ask")
+async def portfolio_ask(payload: ProfileRequest, request: Request):
+    if not _check_rate_limit(request.client.host):
+        raise HTTPException(429, "Try again shortly")
+    return StreamingResponse(
+        profile_stream(payload.question, payload.previous_question),
+        media_type="application/x-ndjson",
+        headers={"Cache-Control": "no-store, no-transform", "X-Accel-Buffering": "no"},
+    )
 
 
 class FeedbackRequest(BaseModel):
