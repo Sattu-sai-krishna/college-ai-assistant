@@ -1,9 +1,11 @@
 """Public resume and project snapshot. No shared visitor history."""
 import asyncio
 import json
+import httpx
+import logging
 
 from groq import AsyncGroq
-from utils.config import GROQ_API_KEY, GROQ_MODEL
+from utils.config import GROQ_API_KEY, GROQ_MODEL, GEMINI_API_KEY, GEMINI_MODEL
 
 _limit = asyncio.Semaphore(2)
 SYSTEM = """You are an AI portfolio guide for recruiters. Refer to Sai in the third person.
@@ -44,18 +46,58 @@ async def profile_stream(question, previous):
     if previous:
         messages.append({"role": "user", "content": "Earlier question: " + previous})
     messages.append({"role": "user", "content": question})
-    try:
-        async with _limit, asyncio.timeout(45), AsyncGroq(
-            api_key=GROQ_API_KEY, timeout=30, max_retries=0
-        ) as client:
-            stream = await client.chat.completions.create(
-                model=GROQ_MODEL, messages=messages, temperature=0.1,
-                max_tokens=550, stream=True,
-            )
-            async for chunk in stream:
-                token = chunk.choices[0].delta.content if chunk.choices else None
-                if token:
-                    yield json.dumps({"text": token}) + "\n"
-        yield '{"done":true}\n'
-    except Exception:
+    async with _limit:
+        sent = False
+        for provider in (_groq, _gemini):
+            try:
+                async with asyncio.timeout(35):
+                    async for token in provider(messages):
+                        if token:
+                            sent = True
+                            yield json.dumps({"text": token}) + "\n"
+                if sent:
+                    yield '{"done":true}\n'
+                    return
+            except Exception as exc:
+                logging.warning("Profile %s failed: %s", provider.__name__, type(exc).__name__)
+                if sent:
+                    break
         yield '{"error":"unavailable"}\n'
+
+
+async def _groq(messages):
+    if not GROQ_API_KEY:
+        return
+    async with AsyncGroq(api_key=GROQ_API_KEY, timeout=30, max_retries=0) as client:
+        for model in dict.fromkeys([GROQ_MODEL, "openai/gpt-oss-120b", "openai/gpt-oss-20b"]):
+            try:
+                stream = await client.chat.completions.create(
+                    model=model, messages=messages, temperature=0.1,
+                    max_completion_tokens=1400, stream=True,
+                )
+            except Exception as exc:
+                if getattr(exc, "status_code", None) in (400, 404):
+                    continue
+                raise
+            async for chunk in stream:
+                if chunk.choices:
+                    yield chunk.choices[0].delta.content
+            return
+
+
+async def _gemini(messages):
+    if not GEMINI_API_KEY:
+        return
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:streamGenerateContent?alt=sse"
+    body = {"system_instruction": {"parts": [{"text": SYSTEM}]},
+            "contents": [{"role": "user", "parts": [{"text": m["content"]} for m in messages[1:]]}],
+            "generationConfig": {"temperature": 0.1, "maxOutputTokens": 1400}}
+    async with httpx.AsyncClient(timeout=30) as client:
+        async with client.stream("POST", url, headers={"x-goog-api-key": GEMINI_API_KEY}, json=body) as res:
+            res.raise_for_status()
+            async for line in res.aiter_lines():
+                if line.startswith("data: "):
+                    for candidate in json.loads(line[6:]).get("candidates", [])[:1]:
+                        for part in candidate.get("content", {}).get("parts", []):
+                            if not part.get("thought"):
+                                yield part.get("text")
